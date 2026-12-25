@@ -96,7 +96,7 @@ def _gap(v):
 st.title("🔍 Blinde Entfaltung: Kern und Signal gemeinsam schätzen")
 st.markdown(
     """
-**Bei unbekanntem Kern ist die Zielfunktion der falsche Richter, und das Alternieren bleibt, wo es startet.** Dies ist das zwölfte Stück der Linie **Inverse Probleme und Regularisierung** und baut auf
+**Bei unbekanntem Kern ist die Zielfunktion der falsche Richter, und das Alternieren kommt in den hier gerechneten 60 Runden kaum vom Start weg.** Dies ist das zwölfte Stück der Linie **Inverse Probleme und Regularisierung** und baut auf
 **Tikhonov**, **Bayes-Sicht: MAP** und **Auflösung und Messorte** auf: dieselbe Welt (Phantom, Gauß-Unschärfe), aber der **Kern ist unbekannt**. Gefragt wird, ob man ihn **zusammen mit dem Signal** aus den
 Daten schätzen kann (Alternieren; das Profil über die Breite; die Evidenz), **warum nicht** (das Paar „kein Blur“ hat das kleinere Ziel; ein Teil der Aufgabe ist exakt mehrdeutig) und **was hilft**
 (marginalisieren statt minimieren; ein dünn besetztes Signal). Die Welt ist simuliert; die Wahrheit ist bekannt und dient nur als Maßstab.
@@ -110,8 +110,8 @@ with st.expander("Wie blinde Entfaltung funktioniert", expanded=True):
         r"""
 1. **Modell.** Daten $b = \kappa * x + e$: ein Kern $\kappa$ (hier 13 Werte, $\kappa \ge 0$, Summe 1) faltet das Signal $x$. Die Daten sind **linear in $x$ und linear in $\kappa$**, aber nicht in beiden zusammen.
 2. **Alternieren.** Abwechselnd $x$ bei festem Kern (Tikhonov oder L1, Stück 2 und 6) und den Kern bei festem $x$ (nicht negative kleinste Quadrate mit Summe 1) bestimmen; die Zielfunktion $J$ fällt in jeder Runde.
-3. **Das Trivialpaar.** $\kappa = \delta$ („kein Blur“) und $x$ = die geglättete Messung erklärt die Daten fast fehlerfrei, ohne dass $x$ stark bestraft wird: sein $J$ ist **kleiner** als das des wahren Paares.
-4. **Mehrdeutigkeit.** Skala und Versatz ($c\,x$ mit $\kappa/c$; $x$ verschoben, $\kappa$ zurück) sind exakte Symmetrien. Für Gauß-Hügel erklärt jedes $(b', w')$ mit $b'^2 + w'^2 = b^2 + w^2$ die Daten gleich gut.
+3. **Das Trivialpaar.** $\kappa = \delta$ („kein Blur“) und das beste $x$ dazu (bei Tikhonov $b/(1+\lambda^2)$, also fast die Messung selbst) erklärt die Daten fast fehlerfrei, ohne dass $x$ stark bestraft wird: sein $J$ ist **kleiner** als das des wahren Paares.
+4. **Mehrdeutigkeit.** Skala und Versatz ($c\,x$ mit $\kappa/c$; $x$ verschoben, $\kappa$ zurück) sind exakte Symmetrien. Für Gauß-Hügel erklärt jedes $(b', w')$ mit $b'^2 + w'^2 = b^2 + w^2$ die Daten gleich gut ($b$ ist hier die Breite eines Hügels, nicht die Messung).
 5. **Marginalisieren.** Die Evidenz $p(b \mid w) = \int p(b \mid x, w)\,p(x)\,dx$ mittelt über $x$, statt es wegzuminimieren; sie findet die Breite, wenn der Prior stimmt.
         """
     )
@@ -171,7 +171,7 @@ if a.score_kind == "evidence":
 else:
     c4.metric("Zielfunktion J", sci(a.score_hat), delta=f"wahres Paar {sci(a.score_true)}", delta_color="off",
               help="J = |A x − b|² + Strafe auf x beim Ergebnis des Verfahrens und beim wahren Paar (wahrer Kern, bestes x); kleiner ist besser.")
-st.caption(f"Trivialpaar (Kern = Delta, x = geglättete Messung): Fehler {err_pct(a.xerr_triv)}" + ("" if a.score_kind == "evidence" else f", J = {sci(a.score_triv)}")
+st.caption(f"Trivialpaar (Kern = Delta, x = bestes Signal ohne Blur): Fehler {err_pct(a.xerr_triv)}" + ("" if a.score_kind == "evidence" else f", J = {sci(a.score_triv)}")
            + f"; Profil wählt die Breite {width_label(a.w_prof)}, Evidenz {width_label(a.w_evid)} (Gitter 0,010 bis 0,060); wahres Rauschen σ = {sci(a.sigma)}.")
 
 tab_ker, tab_rec, tab_hist, tab_prof, tab_tab = st.tabs(["Kern", "Rekonstruktion", "Verlauf", "Profil und Evidenz", "Tabelle"])
@@ -220,7 +220,7 @@ st.markdown("---")
 
 st.subheader("🔬 Experiment 1: Was die Daten gar nicht festlegen")
 res1 = _ambiguity()
-st.caption(f"Links: Datenunterschied des zweiten Paares (b′² = b² − δ, w′² = w² + δ, h′ = h b / b′) zur Wahrheit mit w = {de(res1['w'], 2)}, rein analytisch. Rechts: Kern-Fehler des Kernschritts bei "
+st.caption(f"Links: Datenunterschied des zweiten Paares (b′² = b² − δ, w′² = w² + δ, h′ = h b / b′; b ist die Hügelbreite) zur Wahrheit mit w = {de(res1['w'], 2)}, rein analytisch. Rechts: Kern-Fehler des Kernschritts bei "
            f"bekanntem x, Median über {C.EXP_REPS} Ströme.")
 ce1, ce2 = st.columns(2)
 with ce1:
@@ -247,10 +247,10 @@ st.dataframe([{"Signal": C.OBJECT_SHORT[r["obj"]], "Rauschen": noise_label(r["no
 st.caption("Das Trivialpaar ist kein Fehler des Verfahrens, sondern ein gutes Ergebnis für das Ziel: bei verrauschten Daten ist „nicht entfalten“ die vernünftige Antwort (Stück 4). Das Ziel kann deshalb den wahren Kern "
            "nicht auszeichnen; bei den Spitzen stimmt aber auch das Trivialpaar nicht (große Fehler), nur das Ziel sieht den Unterschied nicht.")
 
-st.subheader("🔬 Experiment 3: Alternieren bleibt beim Start")
+st.subheader("🔬 Experiment 3: Alternieren hängt am Start")
 res3 = _alternation()
 st.caption(f"Alternierung (Tikhonov, {C.DEFAULT_ROUNDS} Runden, Rauschen 1 %), Median über {C.ALT_REPS} Ströme, w = {de(res3['w'], 2)}: Breite des Ergebnisses über die Startbreite; darunter die parametrische "
-           "Alternierung (eine Breite) und Spitzen mit L1-Prior.")
+           f"Alternierung (eine Breite, 50 Runden) und Spitzen mit L1-Prior ({C.L1_ROUNDS} Runden).")
 st.plotly_chart(build_start_chart(res3), width="stretch", key="start_chart")
 verdict(verdict_alternation(res3))
 st.dataframe([{"Signal": C.OBJECT_SHORT[r["obj"]], "Start": C.START_SHORT[r["start"]] + ("" if r["start_w"] is None else f" {de(r['start_w'], 2)}"), "Breite des Ergebnisses": width_label(r["width"]),
@@ -261,8 +261,9 @@ st.dataframe([{"Signal": C.OBJECT_SHORT[r["obj"]], "Startbreite": de(r["w0"], 2)
 st.dataframe([{"Rauschen": noise_label(r["noise"]), "Start": C.START_SHORT[r["start"]] + ("" if r["start_w"] is None else f" {de(r['start_w'], 2)}"), "Breite des Ergebnisses": width_label(r["width"]),
                "Kern-Fehler": err_pct(r["kerr"]), "Fehler der Rekonstruktion": err_pct(r["xerr"]), "bei bekanntem Kern": err_pct(r["xerr_known"]), "Kern gefunden": f"{de(100.0 * r['share_ok'], 0)} %"}
               for r in res3["l1"]], hide_index=True, width="stretch")
-st.caption("Die Alternierung folgt dem Ziel nur langsam und endet nahe dem Start; ein schmalerer Start gibt ein kleineres J. Bei Spitzen mit L1-Prior gelingt der Kern aus einem breiten Start und mittlerem "
-           "Rauschen; bei 0,1 % Rauschen nicht. Nicht gemessen: Mehrfach-Starts, eine Strafe auf die Kernglätte und Variationsverfahren.")
+st.caption("Die Alternierung folgt dem Ziel nur langsam und endet nach 60 Runden nahe dem Start; beim Phantom gibt ein schmalerer Start ein kleineres J. Länger gerechnet, wandert die Breite weiter, auch vom "
+           "richtigen Start aus (Phantom, Start 0,03: 0,0297 nach 60, 0,0213 nach 2000 Runden). Bei Spitzen mit L1-Prior gelingt der Kern aus dem breiten Start 0,05: bei 1 % Rauschen in 40 Runden, bei 0,1 % "
+           "noch nicht in 40, aber in 500 Runden. Nicht gemessen: Mehrfach-Starts, eine Strafe auf die Kernglätte und Variations-Bayes-Verfahren.")
 
 st.subheader("🔬 Experiment 4: Marginalisieren statt Minimieren")
 res4 = _evidence()
@@ -288,11 +289,11 @@ st.markdown(
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
 | **Das Ziel zeichnet das wahre Paar aus** | Beim Phantom und Rauschen 1 % ist J des Trivialpaares {sci(ph2['j_triv'])} gegen {sci(ph2['j_true'])} beim wahren Paar. | Stück 16 (Verfahrensvergleich) |
-| **Die Alternierung findet den Kern** | Sie bleibt bei der Startbreite; nur ein dünn besetztes Signal mit L1-Prior und breitem Start gelingt. | gelernte Priors (Stück 13 bis 15) |
+| **Die Alternierung findet den Kern** | Nach 60 Runden ist sie noch nahe der Startbreite; länger gerechnet, wandert die Breite weiter (Phantom, Start 0,03: 0,0213 nach 2000 Runden). Gelungen ist es bei dünn besetztem Signal mit L1-Prior aus breitem Start. | gelernte Priors (Stück 13 bis 15) |
 | **Die Evidenz ist verlässlich** | Beim Phantom ist die Breite {width_label(ph4['w_evid'])} statt {width_label(res4['w'])}: sie ist so gut wie der Prior. | – |
-| **Ein Kern, ein Operator** | Ein Gauß-Kern mit 13 Werten, Faltung ohne Randeffekte (Nullränder), eine Dimension; die Zahlen gelten für dieses Beispiel (n = {C.N}). | – |
+| **Ein Kern, ein Operator** | Ein Gauß-Kern mit 13 Werten, Faltung mit Nullrändern, eine Dimension; die Zahlen gelten für dieses Beispiel (n = {C.N}). | – |
 | **Rauschen weiß und bekannt** | σ ist bekannt und wird nicht mitgeschätzt; farbiges Rauschen ist nicht modelliert. | – |
-| **Ein Start, eine Strafe** | Keine Mehrfach-Starts, keine Strafe auf die Kernglätte, keine Variationsverfahren (Levin und andere). | – |
+| **Ein Start, eine Strafe** | Keine Mehrfach-Starts, keine Strafe auf die Kernglätte, keine Variations-Bayes-Verfahren (Fergus u. a. 2006; Einordnung bei Levin u. a.). | – |
 """
 )
 
@@ -317,9 +318,11 @@ $(b', w', h') = (\sqrt{b^2 - \delta},\ \sqrt{w^2 + \delta},\ h\,b/b')$ gibt exak
 **Evidenz.** $\log p(b \mid w) = -\tfrac12 b^\top (K + \sigma^2 I)^{-1} b - \tfrac12\log\det(K + \sigma^2 I) + \text{const}$ mit $K = A(w)\,P\,A(w)^\top$ und dem exponentiellen Prior $P$ aus Stück 8. Für ein Skalar
 ($n = 1$) liegt das Maximum bei $a^2 p = b^2 - \sigma^2$.
 
-**Literatur.** Das Beispiel ist erfunden. Blinde Entfaltung und das Trivialpaar: A. Levin, Y. Weiss, F. Durand, W. T. Freeman (CVPR 2009 und 2011); alternierende Minimierung mit Sparsity-Priors: T. F. Chan und C. K. Wong
-(1998), D. Krishnan und R. Fergus (2009); Mehrdeutigkeit der Faltung: Ayers und Dainty (1988); Nicht negative kleinste Quadrate: C. L. Lawson und R. J. Hanson (1974); Evidenz: D. MacKay (alles aus dem Gedächtnis,
-nicht geprüft; die Zahlen hier sind gemessen, nicht der Literatur entnommen).
+**Literatur.** Das Beispiel ist erfunden. Dass das gemeinsame Schätzen von Bild und Kern die Lösung ohne Unschärfe bevorzugen kann, während das Schätzen des Kerns allein (Bild wegmarginalisiert) ihn finden kann, zeigen
+A. Levin, Y. Weiss, F. Durand und W. T. Freeman für natürliche Bilder mit dünn besetzten Ableitungen (CVPR 2009); Verfahren dazu mit EM und Variationsnäherung: dieselben Autoren (CVPR 2011). Alternierende Minimierung
+mit Total-Variation-Strafe auf Bild und Kern: T. F. Chan und C. K. Wong, „Total Variation Blind Deconvolution“ (UCLA CAM Report 96-45, 1996). Evidenz zum Vergleich von Modellen: D. J. C. MacKay,
+„Bayesian Interpolation“, Neural Computation 4 (1992). Nicht negative kleinste Quadrate: C. L. Lawson und R. J. Hanson, „Solving Least Squares Problems“ (1974), zitiert nach der Dokumentation von
+scipy.optimize.nnls. Die Zahlen hier sind gemessen, nicht der Literatur entnommen.
         """
     )
 

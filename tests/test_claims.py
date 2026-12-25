@@ -5,6 +5,7 @@ import pytest
 
 import bld_constants as C
 import bld_evaluation as ev
+import bld_model as model
 
 
 @pytest.fixture(scope="module")
@@ -70,6 +71,8 @@ def test_objective_numbers(objective):
     assert (hi["xerr_true"], hi["xerr_triv"]) == pytest.approx((0.293, 0.172), abs=0.01)
     assert cell(objective["rows"], obj="phantom", noise=1e-1)["j_true"] == pytest.approx(0.059, abs=0.003) and cell(objective["rows"], obj="phantom", noise=1e-1)["j_triv"] == pytest.approx(0.0244, abs=0.002)
     assert ph["xerr_triv"] < ph["xerr_true"] and sp["xerr_triv"] > sp["xerr_true"]
+    for r in objective["rows"]:                                                             # README: Phantom und Hügel in allen Rauschstufen, Spitzen in keiner
+        assert (r["xerr_triv"] < r["xerr_true"]) == (r["obj"] != "spikes"), (r["obj"], r["noise"])
     text = ev.verdict_objective(objective)[1]
     assert "in 9 von 9 Zellen in allen 20 Strömen" in text and "2,4·10⁻⁴ gegen 4,7·10⁻⁴" in text and "4,2·10⁻⁵ gegen 2,2·10⁻⁴" in text and "9 von 9 Zellen in allen Strömen den Rand des Gitters (0,0100)" in text
     assert "21,9 % gegen 27,5 %" in text and "80,1 % gegen 52,9 %" in text
@@ -112,7 +115,28 @@ def test_l1_on_spikes_finds_the_kernel_only_from_a_wide_start_at_medium_noise(al
     assert low["width"] == pytest.approx(0.0485, abs=0.003) and low["share_ok"] == 0.0 and low["xerr_known"] == pytest.approx(0.001, abs=0.001)
     text = ev.verdict_alternation(alternation)[1]
     assert "0,0085 / 0,0197 / 0,0297 / 0,0396 / 0,0561" in text and "0,0100 / 0,0300 / 0,0600" in text and "Breite 0,0292, Kern-Fehler 1,5 %, Fehler 3,0 % gegen 1,0 %" in text
-    assert "aus Delta nicht (Fehler 80,1 %)" in text and "bleibt die Breite aus dem Start 0,05 bei 0,0485" in text
+    assert "aus Delta nicht (Fehler 80,1 %)" in text and "nach 40 Runden erst bei 0,0485 (nach 500 Runden 0,0298" in text and "nach 60 Runden ist das Verfahren noch nahe beim Start" in text
+
+
+def test_more_rounds_move_the_width_even_from_the_true_start(alternation):
+    """„Nicht in 60 Runden“: länger gerechnet, sinkt die Breite auch vom richtigen Start 0,03 aus, und der Kern ist in keinem Strom mehr gefunden."""
+    short = cell(alternation["rows"], obj="phantom", start="gauss", start_w=0.03)
+    long = ev._alt_cell("phantom", 1e-2, "tikhonov", "gauss", 0.03, 2000, C.ALT_REPS)
+    assert short["width"] == pytest.approx(0.0297, abs=0.0006) and long["width"] == pytest.approx(0.0213, abs=0.001) and long["share_ok"] == 0.0
+
+
+def test_l1_at_low_noise_needs_more_rounds():
+    cell_500 = ev._alt_cell("spikes", 1e-3, "l1", "gauss", 0.05, 500, C.ALT_REPS)
+    assert cell_500["width"] == pytest.approx(0.0298, abs=0.001) and cell_500["share_ok"] == 1.0
+
+
+def test_the_trivial_pair_also_has_the_smaller_objective_for_spikes_with_l1():
+    for noise in (1e-3, 1e-2):
+        for rep in range(C.EXP_REPS):
+            x, b, sigma, _ = ev.instance("spikes", noise, C.DEFAULT_W, C.SEED_BASE + rep)
+            a = model.op(C.N, C.DEFAULT_W)
+            j_true = model.objective(a, model.x_step(a, b, "l1", sigma), b, "l1", sigma)
+            assert model.trivial_pair(b, sigma, "l1", C.KERNEL_HALF)[2] < j_true, (noise, rep)
 
 
 # ----------------------------------------------------------------------------- Experiment 4

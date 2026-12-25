@@ -77,9 +77,9 @@ PRESETS = {
     "Evidenz": dict(_BASE, method="evidence"),
 }
 PRESET_HELP = {
-    "Standard": "Phantom, Rauschen 1 %, Alternierung aus einem Gauß-Kern der Breite 0,04 (wahr 0,03): die Breite bleibt bei 0,040, und das Ziel ist nicht größer als beim wahren Paar.",
-    "Start bei Delta": "Start ohne Blur: der Kern bleibt ein Delta, x ist die geglättete Messung (Fehler 21,8 % statt 29,3 % bei bekanntem Kern), und das Ziel ist kleiner als beim wahren Paar.",
-    "Start zu breit": "Start bei 0,06: der Kern bleibt mit Breite 0,056 viel zu breit, die Rekonstruktion ist mit 119 % Fehler unbrauchbar, und das Ziel bleibt rund 2,8-mal so groß wie beim wahren Paar.",
+    "Standard": "Phantom, Rauschen 1 %, Alternierung aus einem Gauß-Kern der Breite 0,04 (wahr 0,03): nach 60 Runden steht die Breite noch bei 0,040, und das Ziel ist nicht größer als beim wahren Paar.",
+    "Start bei Delta": "Start ohne Blur: der Kern bleibt ein Delta, x ist fast die Messung selbst (Fehler 21,8 % statt 29,3 % bei bekanntem Kern), und das Ziel ist kleiner als beim wahren Paar.",
+    "Start zu breit": "Start bei 0,06: nach 60 Runden ist der Kern mit Breite 0,056 noch viel zu breit, die Rekonstruktion ist mit 119 % Fehler unbrauchbar, und das Ziel bleibt rund 2,8-mal so groß wie beim wahren Paar.",
     "Start passt": "Start bei der wahren Breite: das Ergebnis sieht gut aus (Fehler 12,7 %), aber der Start war schon die Wahrheit; das Verfahren hat ihn nur bestätigt.",
     "Spitzen mit L1": "Drei Spitzen mit L1-Prior aus dem breiten Start 0,06: der Kern wird gefunden (Kern-Fehler 1,7 %). Die Ausnahme: dünn besetztes x und ein breiter Start.",
     "Profil über die Breite": "Das Profil (x wegminimiert) fällt bis zum Rand des Gitters bei 0,010: das Ziel wählt den schmalsten Kern.",

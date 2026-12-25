@@ -247,7 +247,7 @@ def ambiguity_experiment() -> dict:
 # ----------------------------------------------------------------------------- Experiment 2: das Ziel als Richter
 
 def objective_experiment() -> dict:
-    """Wahres Paar gegen Trivialpaar (Kern = Delta, x = Daten geglättet): Zielfunktion und x-Fehler, und das Profil über die Breite (Tikhonov), nach Objekt und Rauschen, über EXP_REPS Ströme."""
+    """Wahres Paar gegen Trivialpaar (Kern = Delta, x = bestes Signal ohne Blur): Zielfunktion und x-Fehler, und das Profil über die Breite (Tikhonov), nach Objekt und Rauschen, über EXP_REPS Ströme."""
     w, n = C.DEFAULT_W, C.N
     gw = np.array(C.PROFILE_GRID)
     rows = []
@@ -371,7 +371,8 @@ def verdict_instance(a: Analysis) -> tuple[str, str]:
     stays = st.start == "gauss" and st.kernel == "nonpar" and abs(a.w_hat - st.start_w) <= C.STAYS_TOL * st.start_w
     tail = f" Die Breite ist bei der Startbreite {width_label(st.start_w)} geblieben." if stays else ""
     if a.w_hat < C.TRIVIAL_WIDTH:
-        return "warning", f"{lead} Das Ergebnis ist das Trivialpaar (Kern fast ein Delta, x ist die geglättete Messung): sein Ziel ist kleiner als das des wahren Paares.{tail}"
+        x_text = "die um die Schwelle μ verkleinerte Messung" if st.prior == "l1" else "fast die Messung selbst"
+        return "warning", f"{lead} Das Ergebnis ist das Trivialpaar (Kern fast ein Delta, x ist {x_text}): sein Ziel ist kleiner als das des wahren Paares.{tail}"
     if a.score_hat <= a.score_true:
         return "warning", f"{lead} Der Kern ist falsch, und das Ziel ist nicht größer als beim wahren Paar: das Ziel zeichnet die Wahrheit nicht aus.{tail}"
     return "warning", f"{lead} Der Kern ist falsch, und das Ziel ist größer als beim wahren Paar: das Verfahren ist im Start steckengeblieben.{tail}"
@@ -385,7 +386,7 @@ def verdict_ambiguity(res: dict) -> tuple[str, str]:
     rows = res["rows"]
     shift = max(r["shift"] for r in res["sym"])
     steps = res["steps"]
-    return "info", (f"Für Gauß-Hügel erklären (b′, w′) mit b′² = b² − δ und w′² = w² + δ die Daten exakt: bei δ = {de(rows[0]['delta'], 4)} bis {de(rows[-1]['delta'], 4)} (Breite {de(rows[0]['w_new'], 4)} bis "
+    return "info", (f"Für Gauß-Hügel erklären (b′, w′) mit b′² = b² − δ und w′² = w² + δ die Daten exakt (b ist hier die Hügelbreite): bei δ = {de(rows[0]['delta'], 4)} bis {de(rows[-1]['delta'], 4)} (Breite {de(rows[0]['w_new'], 4)} bis "
                     f"{de(rows[-1]['w_new'], 4)} statt {de(res['w'], 4)}) ist der Datenunterschied unter 10⁻¹²; der Kasten bricht das, mit ihm sind es {de(100 * rows[0]['gap_box'], 1)} bis "
                     f"{de(100 * rows[-1]['gap_box'], 1)} %. Die Skala (3 x, κ/3) ist exakt (unter 10⁻¹²), der Versatz (x um eine Zelle, κ um eine Zelle zurück) im Innern bis {sci(shift)}. Bei bekanntem x trifft der Kernschritt den Kern bei Spitzen auf {err_pct(_by(steps, obj='spikes', noise=1e-2)['median'])}, "
                     f"beim Phantom auf {err_pct(_by(steps, obj='phantom', noise=1e-2)['median'])}, bei den Hügeln allein nur auf {err_pct(_by(steps, obj='hills', noise=1e-2)['median'])} (Rauschen 1 %).")
@@ -407,10 +408,11 @@ def verdict_alternation(res: dict) -> tuple[str, str]:
     l1 = _by(res["l1"], noise=1e-2, start="gauss", start_w=0.05)
     l1_low = _by(res["l1"], noise=1e-3, start="gauss", start_w=0.05)
     l1_delta = _by(res["l1"], noise=1e-2, start="delta")
-    return "warning", (f"Beim Phantom (Rauschen 1 %) enden die Kerne aus Gauß-Starts der Breite 0,01 / 0,02 / 0,03 / 0,04 / 0,06 bei den Breiten {' / '.join(width_label(r['width']) for r in ph)}: das Verfahren bleibt "
-                       f"beim Start, und nur der Start bei der wahren Breite führt zum richtigen Kern (er war es schon). Parametrisch (eine Breite) bleibt die Breite bei {' / '.join(width_label(r['width']) for r in par)}, jeder Start ist ein Fixpunkt. "
+    return "warning", (f"Beim Phantom (Rauschen 1 %) enden die Kerne aus Gauß-Starts der Breite 0,01 / 0,02 / 0,03 / 0,04 / 0,06 bei den Breiten {' / '.join(width_label(r['width']) for r in ph)}: nach {C.DEFAULT_ROUNDS} Runden ist das Verfahren "
+                       f"noch nahe beim Start, und nur beim Start an der wahren Breite stimmt der Kern (er stimmte schon vorher). Parametrisch (eine Breite) bleibt die Breite bei {' / '.join(width_label(r['width']) for r in par)}: beim Phantom ist jeder dieser Starts ein Fixpunkt. "
                        f"Bei Spitzen mit L1-Prior gelingt es aus dem breiten Start 0,05 (Breite {width_label(l1['width'])}, Kern-Fehler {err_pct(l1['kerr'])}, Fehler {err_pct(l1['xerr'])} gegen "
-                       f"{err_pct(l1['xerr_known'])} bei bekanntem Kern), aus Delta nicht (Fehler {err_pct(l1_delta['xerr'])}); bei Rauschen 0,1 % bleibt die Breite aus dem Start 0,05 bei {width_label(l1_low['width'])}.")
+                       f"{err_pct(l1['xerr_known'])} bei bekanntem Kern), aus Delta nicht (Fehler {err_pct(l1_delta['xerr'])}); bei Rauschen 0,1 % ist die Breite aus dem Start 0,05 nach {C.L1_ROUNDS} Runden erst bei "
+                       f"{width_label(l1_low['width'])} (nach 500 Runden 0,0298, der Kern ist dann gefunden).")
 
 
 def verdict_evidence(res: dict) -> tuple[str, str]:
