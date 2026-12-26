@@ -105,6 +105,17 @@ Weiter unten: vier Experimente (**🔬**), **🚧 Wo die Annahmen enden** und de
 """
 )
 
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/unschaerfe-unbekannt-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Eine **unscharfe Messung** entsteht aus zweierlei: aus dem, was wirklich da ist, und aus der Art, wie das Gerät es verwischt. Kennt man das Verwischen nicht, muss man beides zusammen aus der Messung erraten (**blinde Entfaltung**). Das ist schwer: Ein breiter Hügel, scharf gemessen, kann genauso aussehen wie ein schmaler Hügel, stark verwischt. Und wer die Erklärung mit den wenigsten Strafpunkten sucht, landet bei „nicht verwischt“. Auch abwechselndes Raten kommt in den Versuchen meist nicht vom Start zur Wahrheit. Besser klappt es, wenn man alle passenden Originale mitzählt, statt nur das beste zu nehmen, oder viel über das Original weiß. Die Demo rechnet das an erfundenen Daten vor.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/unschaerfe-unbekannt-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
+
 with st.expander("Wie blinde Entfaltung funktioniert", expanded=True):
     st.markdown(
         r"""
@@ -300,6 +311,27 @@ st.markdown(
 st.markdown("---")
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/unschaerfe-unbekannt-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben ist die Messung $b$ eines Signals $x$, das ein Kern $\kappa$ verwischt hat. Beide sind unbekannt und werden gesucht; verglichen werden Alternieren, Profil und Evidenz.
+
+| Symbol | Bedeutung |
+|---|---|
+| $b$, $x$ | Messung und gesuchtes Signal |
+| $\kappa$ | Kern der Unschärfe, nicht negativ, Summe eins |
+| $A(\kappa)$, $S_d$ | Faltungsmatrix zum Kern; Verschiebung um $d$ Stellen |
+| $J$ | Zielfunktion: Datenfehler plus Strafe auf das Signal |
+| $\lambda$, $\mu$ | Gewicht der Strafe bei Tikhonov und bei L1 |
+| $\sigma$ | Standardabweichung des Rauschens |
+| $w$ | Breite des Gauß-Kerns |
+| $P$, $K$ | Prior-Kovarianz des Signals und Kovarianz der daraus folgenden unscharfen Signale |
+| $b$, $b'$ (nur bei der Mehrdeutigkeit) | Breite eines Gauß-Hügels, nicht die Messung |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/unschaerfe-unbekannt-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Modell.** $b = A(\kappa)\,x + e$, $e \sim \mathcal N(0, \sigma^2 I)$, $A(\kappa)_{ij} = \kappa_{i-j}$ für $|i-j| \le m$ (Nullränder, $m = 6$); $A(\kappa)\,x = \sum_d \kappa_d S_d x$ mit der Verschiebung $S_d$.
